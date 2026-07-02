@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+logs/*.log
+logs/*.jsonl
+!logs/.gitkeep
+.DS_Store

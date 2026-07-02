@@ -1,0 +1,27 @@
+# Mapeamento das deteções do Purple Range para MITRE ATT&CK.
+# Serve de referência partilhada entre Red (que executa) e Blue (que deteta).
+techniques:
+  T1595:
+    name: "Active Scanning"
+    tactic: "Reconnaissance"
+    red: "attacker: phase_recon() enumera endpoints"
+    blue: "rules: N endpoints distintos por IP"
+    mitigation: "Rate limiting, WAF, alertas de enumeração"
+  T1110:
+    name: "Brute Force"
+    tactic: "Credential Access"
+    red: "attacker: phase_brute_force() testa wordlist"
+    blue: "rules: falhas de auth repetidas por IP + sucesso após falhas"
+    mitigation: "MFA, account lockout, fail2ban, palavras-passe fortes"
+  T1083:
+    name: "File and Directory Discovery"
+    tactic: "Discovery"
+    red: "attacker: phase_discovery() tenta path traversal"
+    blue: "rules: padrões '../' ou '/etc/passwd' no pedido"
+    mitigation: "Validação de input, canonicalização de caminhos, WAF"
+  T1041:
+    name: "Exfiltration Over C2 Channel"
+    tactic: "Exfiltration"
+    red: "attacker: phase_exfil() simula extração repetida"
+    blue: "(extensão sugerida no lab-guide: volume anómalo de saída)"
+    mitigation: "DLP, monitorização de egress, segmentação de rede"

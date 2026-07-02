@@ -1,0 +1,44 @@
+# Purple Range — ataque + defesa num único comando.
+# Rede isolada; logs partilhados via volume. Tudo em sandbox local.
+services:
+  victim:
+    build: ./victim
+    container_name: pr-victim
+    environment:
+      - LOG_PATH=/logs/victim.log
+    volumes:
+      - ./logs:/logs
+    networks: [range]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  detector:
+    build: ./detector
+    container_name: pr-detector
+    environment:
+      - LOG_PATH=/logs/victim.log
+      - ALERTS_PATH=/logs/alerts.jsonl
+    volumes:
+      - ./logs:/logs
+    networks: [range]
+    depends_on:
+      victim:
+        condition: service_healthy
+
+  attacker:
+    build: ./attacker
+    container_name: pr-attacker
+    environment:
+      - TARGET=http://victim:8000
+      - ATTACK_DELAY=0.3
+    networks: [range]
+    depends_on:
+      victim:
+        condition: service_healthy
+
+networks:
+  range:
+    driver: bridge
