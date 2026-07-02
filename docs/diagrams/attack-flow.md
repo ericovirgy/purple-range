@@ -17,5 +17,7 @@ sequenceDiagram
     A->>V: 3. Path traversal /files [T1083]
     V-->>D: file_access (traversal)
     D-->>D: 🟠 alerta Directory Discovery
-    A->>V: 4. Exfil simulada [T1041]
+    A->>V: 4. Exfil simulada — múltiplos GETs data.csv [T1041]
+    V-->>D: file_access (repetido)
+    D-->>D: 🟠 alerta Exfiltration Over C2
 ```

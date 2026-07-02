@@ -119,7 +119,7 @@ def technical_report(alerts: list[dict]) -> str:
         "## Recomendações de Deteção (afinamento)",
         "",
         "- Reduzir a janela do limiar de brute force e adicionar correlação temporal.",
-        "- Adicionar deteção de exfiltração (T1041) por volume de tráfego de saída.",
+        "- A deteção de exfiltração (T1041) está ativa; afinar limiar de volume conforme baseline.",
         "- Encaminhar `alerts.jsonl` para um SIEM completo (Wazuh/ELK) — ver lab-guide.",
     ]
     return "\n".join(lines)
