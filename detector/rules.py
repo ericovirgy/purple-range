@@ -16,6 +16,8 @@ from datetime import datetime
 # limiares (thresholds) — ajustáveis
 BRUTE_FORCE_THRESHOLD = 4        # nº de falhas antes de alertar
 RECON_ENDPOINT_THRESHOLD = 4     # nº de endpoints distintos = scanning
+EXFIL_THRESHOLD = 4              # nº de acessos ao mesmo ficheiro na janela
+EXFIL_WINDOW = 2.0               # segundos (janela de tempo para considerar exfil)
 
 
 @dataclass
@@ -36,6 +38,8 @@ class RuleEngine:
     endpoints_seen: dict[str, set] = field(default_factory=lambda: defaultdict(set))
     brute_alerted: set = field(default_factory=set)
     recon_alerted: set = field(default_factory=set)
+    exfil_alerted: set = field(default_factory=set)
+    file_access_history: dict = field(default_factory=lambda: defaultdict(lambda: defaultdict(list)))
 
     def process(self, ev: dict) -> list[Alert]:
         ip = ev.get("src_ip", "unknown")
@@ -79,5 +83,25 @@ class RuleEngine:
             alerts.append(Alert(
                 "T1083", "File and Directory Discovery", "Discovery", "high", ip, ts=ts,
                 detail=f"path traversal: {ev.get('requested', '?')}"))
+
+        # --- T1041: Exfiltration (múltiplos acessos ao mesmo ficheiro) ---
+        # NOTA: usa o relógio do detector (não o ts do evento) para a janela
+        # deslizante. Em single-host Docker o clock skew é negligenciável.
+        if event_type == "file_access":
+            filename = ev.get("requested", "")
+            if filename:
+                now = datetime.utcnow().timestamp()
+                self.file_access_history[ip][filename].append(now)
+                cutoff = now - EXFIL_WINDOW
+                self.file_access_history[ip][filename] = [
+                    t for t in self.file_access_history[ip][filename] if t > cutoff
+                ]
+                count = len(self.file_access_history[ip][filename])
+                if count >= EXFIL_THRESHOLD and (ip, filename) not in self.exfil_alerted:
+                    self.exfil_alerted.add((ip, filename))
+                    alerts.append(Alert(
+                        "T1041", "Exfiltration Over C2 Channel", "Exfiltration", "high", ip, ts=ts,
+                        detail=f"acesso repetido a '{filename}' ({count}x em {EXFIL_WINDOW:.0f}s) — possível exfiltração"
+                    ))
 
         return alerts
